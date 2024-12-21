@@ -55,8 +55,8 @@ const UpcomingAppointments = ({ appointment }) => {
                 </li>
               </ul>
                 <div className={styles.appointment__buttons}>
-                  <button className={styles.button} onClick={cancelAppointment}>cancel</button>
-                <Button variant="cancel" text="cancel" />
+                  <button className="button--cancel" onClick={cancelAppointment}>cancel</button>
+                
                 </div>
             </div>
           </div>

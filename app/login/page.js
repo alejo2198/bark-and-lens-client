@@ -3,32 +3,66 @@ import Nav from "../components/Nav/Nav";
 import Button from "../components/UI/Button/Button";
 import Link from "next/link";
 import styles from "./Login.module.scss"; // Create a separate module for Login styles
-import app,{auth,db} from "../firebase/firbaseConfig";
+import app, { auth, db } from "../firebase/firebaseConfig";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { GoogleAuthProvider, signInWithPopup, signInWithRedirect } from "firebase/auth";
+import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword } from "firebase/auth";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const Login = () => {
-
   const provider = new GoogleAuthProvider();
-  const router = useRouter()
+  const router = useRouter();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+
+  const handleEmailPasswordLogin = async (e) => {
+    e.preventDefault();
+    try {
+      const result = await signInWithEmailAndPassword(auth, email, password);
+      const user = result.user;
+      const userRef = doc(db, "users", user.uid);
+      const userDoc = await getDoc(userRef);
+
+      if (!userDoc.exists()) {
+        // Create a new document with user data
+        await setDoc(userRef, {
+          email: user.email,
+          isAdmin: false,
+        });
+      }
+
+      const userData = userDoc.data();
+      userData?.isAdmin ? router.push("/admin") : router.push("/user");
+    } catch (err) {
+      setError("Failed to log in. Please check your email and password.");
+    }
+  };
+
   const handleGoogle = async (e) => {
     e.preventDefault();
-    const result = await signInWithPopup(auth,provider);
-    const user = result.user;
-    const userRef = doc(db,"users",user.uid);
-    const userDoc = await getDoc(userRef)
-    if (!userDoc.exists()) {
-      // Create a new document with user data
-      await setDoc(userRef, {
-        email: user.email,
-        isAdmin:false
-      });
+    try {
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+      const userRef = doc(db, "users", user.uid);
+      const userDoc = await getDoc(userRef);
+
+      if (!userDoc.exists()) {
+        // Create a new document with user data
+        await setDoc(userRef, {
+          email: user.email,
+          isAdmin: false,
+        });
+      }
+
+      const userData = userDoc.data();
+      userData?.isAdmin ? router.push("/admin") : router.push("/user");
+    } catch (err) {
+      setError("Failed to log in with Google.");
     }
-    console.log(userRef)
-    const userData = userDoc.data()
-    userData.isAdmin ?  router.push("/admin") : router.push("/user")
-  }
+  };
+
   return (
     <>
       <Nav />
@@ -36,38 +70,50 @@ const Login = () => {
         <div className={styles.overlay}>
           <div className={styles.content}>
             <h2 className={styles.header}>Log In</h2>
-            <form action="" method="post" className={styles.form}>
+            <form onSubmit={handleEmailPasswordLogin} className={styles.form}>
               <div className={styles.form__control}>
-                <label htmlFor="email" className={styles.form__label}>Email: *</label>
+                <label htmlFor="email" className={styles.form__label}>
+                  Email: *
+                </label>
                 <input
                   type="email"
                   name="email"
-                  id=""
                   className={styles.form__input}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
                 />
               </div>
               <div className={styles.form__control}>
-                <label htmlFor="password" className={styles.form__label}>Password: *</label>
+                <label htmlFor="password" className={styles.form__label}>
+                  Password: *
+                </label>
                 <input
-                  type="password" // Change to password type for security
+                  type="password"
                   name="password"
-                  id=""
                   className={styles.form__input}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
                 />
               </div>
-              <p className={styles.paragraph}>Don't have an account? <Link href="/signup">Sign Up</Link></p>
-              <Button variant="login--reverse" text="Log In" />
+              {error && <p className={styles.error}>{error}</p>}
+              <p className={styles.paragraph}>
+                Don't have an account? <Link href="/signup">Sign Up</Link>
+              </p>
 
-              <div className={styles.orDivider}>
-                <hr className={styles.line} />
-                <span className={styles.text}>Or</span>
-                <hr className={styles.line} />
-              </div>
-
-              <Button variant="google-signup" text="Log In with Google" icon="google" />
-              <button onClick={handleGoogle}>Log in with Google</button>
-
+              <button type="submit">Log In</button>
             </form>
+
+            <div className={styles.orDivider}>
+              <hr className={styles.line} />
+              <span className={styles.text}>Or</span>
+              <hr className={styles.line} />
+            </div>
+
+            <button onClick={handleGoogle} className="button--reverse">
+              Log in with Google
+            </button>
           </div>
         </div>
       </main>

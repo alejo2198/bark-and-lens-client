@@ -2,7 +2,7 @@
 import UpcomingAppointments from "./sections/UpcomingAppointments/UpcomingAppointments"
 import PhotoShootMenu from "./sections/PhotoShootMenu/PhotoShootMenu"
 import { useEffect, useState } from "react";
-import { auth } from "../firebase/firbaseConfig"
+import { auth } from "../firebase/firebaseConfig"
 import { useRouter } from "next/navigation";
 import { getFirestore, collection, query, where, getDocs } from "firebase/firestore";
 
